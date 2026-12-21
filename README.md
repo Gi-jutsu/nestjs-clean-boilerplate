@@ -15,7 +15,6 @@
 
 - 👋 [Introduction](#👋-introduction)
 - 🚀 [Quick Start](#🚀-quick-start)
-- 🌟 [Key Features](#🌟-key-features)
 - 📖 [API Documentation](https://www.postman.com/lively-escape-319155/workspace/nestjs-clean-boilerplate)
 - 📂 [Project Structure](#📂-project-structure)
 
@@ -26,6 +25,7 @@ Welcome to the NestJS Boilerplate. This project provides a solid foundation for 
 ## 🚀 Quick Start
 
 > [!IMPORTANT]
+> Use Node.js LTS (see `.nvmrc`), pnpm 11.22.0, and Docker with Compose.
 > To run the backend locally, you need a PostgreSQL database with migrations applied.
 
 ### 1. Clone the project
@@ -33,21 +33,37 @@ Welcome to the NestJS Boilerplate. This project provides a solid foundation for 
 ```shell
 git clone git@github.com:Gi-jutsu/nestjs-clean-boilerplate.git
 cd nestjs-clean-boilerplate
+
+# Install dependencies and create the local environment file
+pnpm install --frozen-lockfile
+cp .env.example .env
 ```
+
+Set `JWT_SECRET` in `.env`. The example configuration uses PostgreSQL on
+`localhost:5432` and serves the API at `http://127.0.0.1:8080`.
 
 ### 2. Bootstrap the PostgreSQL database
 
-2.1. Start PostgreSQL using [docker-compose.yaml](/docker/docker-compose.yaml)
+2.1. Start PostgreSQL using [docker-compose.yaml](docker-compose.yaml)
 
 ```shell
-docker compose -f docker/docker-compose.yaml up database -d
+docker compose up database -d --wait
 ```
 
-2.2. Run the SQL migrations
+2.2. Generate the initial SQL migration for a new application
 
 ```shell
-pnpm drizzle-kit migrate
+pnpm db:generate --name=initial
 ```
+
+Review and commit the generated `drizzle/` files, then apply the migration:
+
+```shell
+pnpm db:migrate
+```
+
+For an existing application, keep its migration history and run `pnpm db:migrate`
+to apply pending migrations.
 
 ### 3. Start the API
 
@@ -59,45 +75,38 @@ You can run the backend either **locally** or **with Docker**.
 pnpm dev
 ```
 
-#### Otpion B: Run with Docker
+#### Option B: Run with Docker
+
+Prepare the database above first. The API container uses `.env.docker`, where
+`DATABASE_URL` connects to the Compose hostname `database`. Set `JWT_SECRET` in
+that file before starting the API.
 
 ```shell
-docker compose -f docker/docker-compose.yaml up api -d
+docker compose up --build nestjs-clean-boilerplate -d
 ```
-
-## 🌟 Key Features
-
-### 📬 Outbox Pattern
-
-- <b>Guaranteed Event Delivery</b>: ensure events are reliably stored and dispatched achieving at-least-once delivery.
-- <b>Concurrency</b>: Leverages `REPEATABLE READ` isolation and `FOR UPDATE SKIP LOCKED` to ensure efficient and exclusive message processing, even under high load.
-- <b>Transaction Safety</b>: Events are saved in the outbox as part of the same database transaction as aggregate updates, ensuring consistency.
-
-### 🐳 Docker-Ready
-
-- <b>Optimized for Deployments</b>: Multi-stage build keeps the production image lean, reducing network footprint and speeding up deployments.
-
-- <b>Run Locally:</b> Launch the entire stack (API + Database) with [docker-compose.yaml](/docker/docker-compose.yaml)
-
-- <b>Security</b>: Runs as a non-root user to reduce security risks</b>
 
 ## 📂 Project Structure
 
-```bash
+```text
 📁 src/
-├── 📁 identity-and-access/
-│ ├── 📁 domain/ # Business logic (e.g. Account, ForgotPasswordRequest ...)
-│ ├── 📁 infrastructure/ # Driver adapters (e.g., Jwt, Mailer, etc.)
-│ ├── 📁 use-cases/ # Implements business use cases, connecting ports and domains
-│ └── 📄 identity-and-access.module.ts
-│
-├── 📁 shared-kernel/
-│ ├── 📁 domain/ # Shared logic and core domain concepts (e.g., AggregateRoot, DomainEvent, Outbox Message, Shared Errors)
-│ ├── 📁 infrastructure/ # Driver adapters used across multiple bounded-contexts (e.g. GoogleCloudTasks, ...)
-│ ├── 📁 use-cases/
-│ ├── 📁 utils/
-│ └── 📄 shared-kernel.module.ts
-│
-├── 📄 application.module.ts
+├── 📁 api/
+│   ├── 📁 interceptors/                   # HTTP logging and error mapping
+│   ├── 📁 middlewares/                    # Correlation IDs
+│   ├── 📄 application.module.ts
+│   └── 📄 bootstrap.ts
+├── 📁 modules/
+│   ├── 📁 identity-and-access/
+│   │   ├── 📁 infrastructure/             # Better Auth configuration and database schema
+│   │   └── 📄 identity-and-access.module.ts
+│   └── 📁 shared-kernel/
+│       ├── 📁 infrastructure/             # Shared database registration and decorators
+│       ├── 📁 ports/                      # Application runtime contract
+│       ├── 📁 use-cases/                  # Health check
+│       └── 📄 shared-kernel.module.ts
+├── 📁 packages/
+│   ├── 📁 branded-types/                  # Branded TypeScript types
+│   ├── 📁 domain-driven-design/           # Entities, aggregates, and domain events
+│   ├── 📁 nest-provider-factory/          # Typed NestJS providers for plain classes
+│   └── 📁 outbox/                         # Transactional event persistence and processing
 └── 📄 main.ts
 ```

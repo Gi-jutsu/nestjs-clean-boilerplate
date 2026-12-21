@@ -1,4 +1,3 @@
-version: "3"
 services:
   nestjs-clean-boilerplate:
     build:
@@ -10,10 +9,11 @@ services:
     ports:
       - "8080:8080"
     depends_on:
-      - database
+      database:
+        condition: service_healthy
 
   database:
-    image: postgres:alpine
+    image: postgres:17-alpine
     healthcheck:
       test: ["CMD", "pg_isready", "-q", "-U", "admin", "-d", "database"]
       interval: 10s

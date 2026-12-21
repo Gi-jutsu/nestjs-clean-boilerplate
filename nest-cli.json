@@ -3,10 +3,12 @@
     "builder": {
       "type": "swc",
       "options": {
-        "ignore": ["**/*.spec.ts"]
+        "ignore": ["**/*.spec.ts"],
+        "stripLeadingPaths": true
       }
     },
     "tsConfigPath": "tsconfig.build.json",
-    "typeCheck": true
+    "typeCheck": true,
+    "deleteOutDir": true
   }
 }
