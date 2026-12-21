@@ -22,3 +22,4 @@ pnpm build           # Build the modulithe
 1. **Always check existing patterns** before implementing new features
 2. **Maintain type safety** - this is a TypeScript-first codebase
 3. **Test your changes** - ensure all tests pass before committing
+4. **One source file per spec** - colocate each spec with the source file it tests and use the same basename (`foo.ts` → `foo.spec.ts` or `foo.integration.spec.ts`). Avoid cross-feature scenario specs.
