@@ -11,6 +11,7 @@ interface CreateEntityProperties<
   properties: Properties;
 }
 
+/** Entity state is cloneable snapshot data; behavior belongs on the entity. */
 export abstract class Entity<
   Properties extends Record<keyof Properties, unknown>,
 > {
@@ -19,28 +20,31 @@ export abstract class Entity<
 
   constructor({ id, properties }: CreateEntityProperties<Properties>) {
     this.id = id ?? randomUUID();
-    this._properties = properties;
+    this._properties = structuredClone(properties);
   }
 
-  static fromSnapshot<Constructor extends new (...args: any) => any>(
-    this: Constructor,
-    snapshot: InstanceType<Constructor>["_properties"] & EntityProperties,
-  ): InstanceType<Constructor> {
+  static fromSnapshot<
+    Snapshot extends Record<keyof Snapshot, unknown> & EntityProperties,
+    ConcreteEntity extends Entity<object>,
+  >(
+    this: new (
+      input: CreateEntityProperties<Omit<Snapshot, "id">>,
+    ) => ConcreteEntity,
+    snapshot: Snapshot,
+  ): ConcreteEntity {
     const { id, ...properties } = snapshot;
-
-    // 'this' inside a static method correctly refers to the class (constructor function) that invoked it.
     return new this({ id, properties });
   }
 
   get properties() {
     return Object.freeze({
+      ...structuredClone(this._properties),
       id: this.id,
-      ...this._properties,
     });
   }
 
   snapshot() {
-    const snapshot = { ...this._properties, id: this.id };
+    const snapshot = { ...structuredClone(this._properties), id: this.id };
     return snapshot;
   }
 }

@@ -1,29 +1,23 @@
-import { SharedKernelDatabaseToken } from "@modules/shared-kernel/infrastructure/database/shared-kernel-database.token.js";
-import { SharedKernelDatabaseModule } from "@modules/shared-kernel/infrastructure/database/shared-kernel-database.module.js";
-import { ApplicationRuntimeToken } from "@modules/shared-kernel/ports/application-runtime.port.js";
-import { HealthCheckUseCase } from "@modules/shared-kernel/use-cases/health-check/health-check.use-case.js";
+import { SharedKernelDatabaseModule } from "#modules/shared-kernel/infrastructure/database/shared-kernel-database.module.js";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Module } from "@nestjs/common";
-import { createNestProvider } from "@packages/nest-provider-factory/index.js";
-import { OutboxModule } from "@packages/outbox/index.js";
+import { getDrizzleToken } from "@nestjs/drizzle";
+import { OutboxModule, OutboxStorage } from "@nestjs/outbox";
+import { fromDrizzle, PostgresOutboxStore } from "@nestjs/outbox/postgres";
 
 @Module({
-  imports: [
-    SharedKernelDatabaseModule,
-    OutboxModule.register({
-      databaseToken: SharedKernelDatabaseToken,
-      imports: [SharedKernelDatabaseModule],
-    }),
-  ],
+  imports: [SharedKernelDatabaseModule, OutboxModule.forRoot()],
   providers: [
     {
-      provide: ApplicationRuntimeToken,
-      useValue: process,
+      provide: PostgresOutboxStore,
+      inject: [getDrizzleToken(), OutboxStorage],
+      useFactory: (database: NodePgDatabase, storage: OutboxStorage) =>
+        new PostgresOutboxStore(
+          { executor: fromDrizzle(database), migrate: false },
+          storage,
+        ),
     },
-    createNestProvider(HealthCheckUseCase, [
-      SharedKernelDatabaseToken,
-      ApplicationRuntimeToken,
-    ]),
   ],
-  exports: [HealthCheckUseCase, OutboxModule, SharedKernelDatabaseModule],
+  exports: [OutboxModule, SharedKernelDatabaseModule],
 })
 export class SharedKernelModule {}

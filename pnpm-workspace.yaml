@@ -1,7 +1,14 @@
+# Allow the explicitly pinned latest releases without per-version exceptions.
+minimumReleaseAge: 0
+
 allowBuilds:
-  "@swc/core": true
-  bcrypt: true
   cpu-features: true
   esbuild: true
   protobufjs: true
   ssh2: true
+
+overrides:
+  # Upstream tools still require vulnerable transitive versions.
+  esbuild: 0.28.2
+  # Keep the integration's unused compiler peer development-only.
+  "@thallesp/nestjs-better-auth@2.8.1>typescript:peer": "-"

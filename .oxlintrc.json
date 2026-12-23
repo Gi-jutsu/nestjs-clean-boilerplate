@@ -1,21 +1,214 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "env": {
-    "node": true,
-    "vitest": true
+    "node": true
   },
-  "ignorePatterns": [
-    "build/**",
-    "coverage/**",
-    "apps/**/build/**",
-    "packages/**/build/**"
-  ],
+  "ignorePatterns": ["node_modules/**", "build/**", "coverage/**"],
   "overrides": [
     {
       "files": ["*.spec.ts", "*.integration.spec.ts"],
       "rules": {
-        "unicorn/no-thenable": "off"
+        "unicorn/no-thenable": "off",
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off",
+        "vitest/no-focused-tests": "error",
+        "vitest/no-disabled-tests": "error"
+      },
+      "env": {
+        "vitest": true
+      },
+      "plugins": ["typescript", "unicorn", "oxc", "import", "vitest"]
+    },
+    {
+      "files": ["src/modules/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["#api/**"],
+                "message": "Bounded contexts must not depend on the API composition layer."
+              }
+            ]
+          }
+        ]
       }
+    },
+    {
+      "files": ["src/modules/shared-kernel/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "#api/**",
+                  "#modules/**",
+                  "!#modules/shared-kernel/**"
+                ],
+                "message": "Shared infrastructure must not depend on bounded contexts or API composition."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/packages/domain-driven-design/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "#api/**",
+                  "#modules/**",
+                  "@nestjs/**",
+                  "@thallesp/**",
+                  "drizzle-orm",
+                  "drizzle-orm/**",
+                  "pg",
+                  "better-auth",
+                  "better-auth/**",
+                  "express",
+                  "reflect-metadata"
+                ],
+                "message": "Domain primitives must remain independent of API, contexts and infrastructure frameworks."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/api/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "#modules/*/infrastructure/**",
+                  "!#modules/shared-kernel/infrastructure/**"
+                ],
+                "message": "The API uses context contracts; context infrastructure belongs to its owning module."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/api/infrastructure/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "#api/use-cases/**",
+                  "#api/application.module*",
+                  "#api/bootstrap*",
+                  "#modules/**",
+                  "!#modules/shared-kernel/**"
+                ],
+                "message": "API infrastructure must not depend on endpoints, startup composition or business contexts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/**/*.ts"],
+      "excludeFiles": ["**/*.spec.ts", "**/drizzle.schema.ts"],
+      "rules": {
+        "max-lines-per-function": [
+          "error",
+          {
+            "max": 60,
+            "skipBlankLines": true,
+            "skipComments": true
+          }
+        ],
+        "max-lines": [
+          "error",
+          {
+            "max": 300,
+            "skipBlankLines": true,
+            "skipComments": true
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/**/*.ts", "specs/**/*.ts"],
+      "rules": {
+        "eslint-js/no-restricted-syntax": [
+          "error",
+          {
+            "selector": "ImportExpression[source.type!='Literal']",
+            "message": "Use a quoted string literal so module dependencies can be checked."
+          },
+          {
+            "selector": ":matches(ImportDeclaration,ImportExpression,ExportNamedDeclaration,ExportAllDeclaration)[source.value=/^(node:)?module$/]",
+            "message": "Use static ESM imports; runtime module loaders bypass dependency checks."
+          }
+        ]
+      }
+    }
+  ],
+  "options": {
+    "typeAware": true
+  },
+  "rules": {
+    "typescript/await-thenable": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "import/no-cycle": [
+      "error",
+      {
+        "ignoreExternal": true
+      }
+    ],
+    "import/no-self-import": "error",
+    "import/no-commonjs": "error",
+    "import/no-relative-parent-imports": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "complexity": [
+      "error",
+      {
+        "max": 10
+      }
+    ],
+    "max-depth": ["error", 3],
+    "max-params": [
+      "error",
+      {
+        "max": 4,
+        "countThis": "never"
+      }
+    ]
+  },
+  "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "jsPlugins": [
+    {
+      "name": "eslint-js",
+      "specifier": "oxlint-plugin-eslint"
     }
   ]
 }

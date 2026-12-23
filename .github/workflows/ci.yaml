@@ -1,49 +1,49 @@
 name: Continuous Integration
-on: push
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  tests:
+  checks:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        test-type: [unit, integration]
-
+    env:
+      NODE_ENV: test
+      API_BASE_URL: http://localhost:8080
+      AUTH_COOKIE_SECURE: "false"
+      AUTH_TRUSTED_ORIGINS: ""
+      OBSERVE_ENABLED: "false"
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install Node.js (Latest LTS)
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: lts/*
-
-      - uses: pnpm/action-setup@v3
-        name: Install pnpm
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test
+      - run: pnpm audit
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          run_install: false
-
-      - name: Get pnpm store directory
-        shell: bash
+          context: .
+          load: true
+          push: false
+          tags: nestjs-boilerplate:ci
+          cache-from: type=gha,scope=nestjs-clean-boilerplate
+          cache-to: type=gha,mode=max,scope=nestjs-clean-boilerplate
+      - name: Scan the runtime image
         run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
-
-      - uses: actions/cache@v4
-        name: Setup pnpm cache
-        with:
-          path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Load environment variables from .env.docker
-        shell: bash
-        # strip comments: grep -v '^\s*#'
-        # strip empty lines: grep -v '^\s*$'
-        run: |
-          cat .env.docker | grep -v '^\s*#' | grep -v '^\s*$' >> $GITHUB_ENV
-
-      - name: Run ${{ matrix.test-type }} tests
-        run: pnpm test:${{ matrix.test-type }}
+          docker save nestjs-boilerplate:ci -o "$RUNNER_TEMP/boilerplate-image.tar"
+          docker run --rm --user "$(id -u):$(id -g)" --cap-drop=ALL --security-opt=no-new-privileges:true \
+            -v "$RUNNER_TEMP/boilerplate-image.tar:/image.tar:ro" \
+            aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --cache-dir /tmp/trivy-cache --input /image.tar --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1

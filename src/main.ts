@@ -1,3 +1,7 @@
-import { bootstrap } from "@api/bootstrap.js";
+import { bootstrap } from "#api/bootstrap.js";
+import { Logger } from "@nestjs/common";
 
-void bootstrap();
+bootstrap().catch((error: unknown) => {
+  new Logger("bootstrap").error(error);
+  process.exitCode = 1;
+});

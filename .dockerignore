@@ -1,0 +1,17 @@
+# Only production TypeScript and build configuration enter the context.
+**
+!Dockerfile
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.build.json
+!tsconfig.json
+!src/
+!src/**/*.ts
+src/**/*.spec.ts
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
