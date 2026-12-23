@@ -1,13 +1,31 @@
 services:
   nestjs-clean-boilerplate:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    build: .
     image: nestjs-clean-boilerplate:latest
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O /dev/null -T 2 "http://127.0.0.1:$${API_HTTP_PORT:-8080}/health-check"
+      interval: 30s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m,mode=1777
+    stop_grace_period: 30s
     env_file:
-      - .env.docker
+      - .env
+    environment:
+      API_HTTP_HOST: 0.0.0.0
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}
+      DATABASE_URL: postgresql://admin:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@database:5432/database
     ports:
-      - "8080:8080"
+      - "127.0.0.1:${API_HTTP_PORT:-8080}:${API_HTTP_PORT:-8080}"
     depends_on:
       database:
         condition: service_healthy
@@ -15,16 +33,28 @@ services:
   database:
     image: postgres:17-alpine
     healthcheck:
-      test: ["CMD", "pg_isready", "-q", "-U", "admin", "-d", "database"]
+      test:
+        [
+          "CMD",
+          "pg_isready",
+          "-q",
+          "-h",
+          "127.0.0.1",
+          "-U",
+          "admin",
+          "-d",
+          "database",
+        ]
       interval: 10s
+      start_period: 10s
       timeout: 60s
       retries: 3
     environment:
       POSTGRES_USER: admin
-      POSTGRES_PASSWORD: password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: database
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - database_data:/var/lib/postgresql/data
 

@@ -4,14 +4,21 @@
     "experimentalDecorators": true,
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "paths": {
-      "@api/*": ["./src/api/*"],
-      "@modules/*": ["./src/modules/*"],
-      "@packages/*": ["./src/packages/*"]
-    },
     "skipLibCheck": true,
-    "strictNullChecks": true,
-    "target": "ESNext"
+    "target": "ES2023",
+    "strict": true,
+    "isolatedModules": true,
+    "useDefineForClassFields": false,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noUncheckedSideEffectImports": true,
+    "lib": ["ES2023"],
+    "types": ["node"]
   },
   "include": ["specs/**/*.ts", "src/**/*.ts"],
   "exclude": ["node_modules", "build"]

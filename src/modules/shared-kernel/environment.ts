@@ -1,18 +1,10 @@
-import { createEnvironmentKeys } from "@modules/shared-kernel/environment-keys.js";
-import { z, type ZodRawShape } from "zod";
+import { z } from "zod";
 
-export const SharedKernelEnvironmentVariablesShape = {
-  DATABASE_URL: z.string().url(),
-} satisfies ZodRawShape;
-
-export const SharedKernelEnvironmentKeys = createEnvironmentKeys(
-  SharedKernelEnvironmentVariablesShape,
-);
-
-export const SharedKernelEnvironmentSchema = z.object(
-  SharedKernelEnvironmentVariablesShape,
-);
-
-export type SharedKernelEnvironment = z.infer<
-  typeof SharedKernelEnvironmentSchema
->;
+export const SharedKernelEnvironmentSchema = z.object({
+  DATABASE_URL: z
+    .url()
+    .refine(
+      (value) => ["postgres:", "postgresql:"].includes(new URL(value).protocol),
+      "Use a PostgreSQL connection URL",
+    ),
+});

@@ -1,38 +1,41 @@
-import { ApplicationModule } from "@api/application.module.js";
-import { ApiEnvironmentKeys } from "@api/environment.js";
-import { Logger, ValidationPipe } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
+import { ApplicationModule } from "#api/application.module.js";
+import {
+  configureHttpApplication,
+  createHttpApplicationOptions,
+} from "#api/infrastructure/http/http-application.js";
+import type { ApplicationEnvironment } from "#api/environment.js";
+import { Logger } from "@nestjs/common";
+import { ConfigModule, ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
-import cookieParser from "cookie-parser";
-import helmet from "helmet";
 
 export async function bootstrap() {
+  await ConfigModule.envVariablesLoaded;
   const logger = new Logger("bootstrap");
 
-  const application = await NestFactory.create(ApplicationModule, {
-    bodyParser: false, // Required for Better Auth | https://www.better-auth.com/docs/integrations/nestjs
-    logger,
-  });
-
-  application.enableShutdownHooks();
-  application.use(cookieParser());
-  application.use(helmet());
-  application.useGlobalPipes(new ValidationPipe());
-
-  const config = application.get(ConfigService);
-  const host = config.getOrThrow(ApiEnvironmentKeys.API_HTTP_HOST);
-  const port = config.getOrThrow(ApiEnvironmentKeys.API_HTTP_PORT);
-  const scheme = config.getOrThrow(ApiEnvironmentKeys.API_HTTP_SCHEME);
-  const url = `${scheme}://${host}:${port}`;
-
-  await application.listen(port, host, () =>
-    logger.log(`🚀 API is running on ${url}`),
+  const application = await NestFactory.create(
+    ApplicationModule,
+    createHttpApplicationOptions(),
   );
 
-  // Ensure uncaught exceptions do not crash the application
-  process.on("uncaughtException", (error) => {
-    logger.error("Uncaught Exception:", error);
-  });
-
-  return application.getHttpServer();
+  try {
+    application.enableShutdownHooks();
+    const config =
+      application.get<ConfigService<ApplicationEnvironment, true>>(
+        ConfigService,
+      );
+    configureHttpApplication(
+      application,
+      config.get("AUTH_TRUSTED_ORIGINS", { infer: true }),
+    );
+    const host = config.get("API_HTTP_HOST", { infer: true });
+    const port = config.get("API_HTTP_PORT", { infer: true });
+    await application.listen(port, host);
+    logger.log(
+      `API is running on ${config.get("API_BASE_URL", { infer: true })}`,
+    );
+    return application;
+  } catch (error) {
+    await application.close();
+    throw error;
+  }
 }

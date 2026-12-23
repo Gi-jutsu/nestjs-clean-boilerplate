@@ -1,0 +1,107 @@
+{
+  "forbidden": [
+    {
+      "name": "context-private-access",
+      "severity": "error",
+      "comment": "Use the owning context or its public contracts/module.",
+      "from": {
+        "path": "^src/modules/([^/]+)/"
+      },
+      "to": {
+        "path": "^src/modules/",
+        "pathNot": [
+          "^src/modules/$1/",
+          "^src/modules/shared-kernel/",
+          "^src/modules/[^/]+/contracts/",
+          "^src/modules/([^/]+)/\\1\\.module\\.ts$"
+        ]
+      }
+    },
+    {
+      "name": "application-context-private-access",
+      "severity": "error",
+      "from": {
+        "path": "^src/",
+        "pathNot": ["^src/modules/", "^src/api/environment\\.ts$"]
+      },
+      "to": {
+        "path": "^src/modules/",
+        "pathNot": [
+          "^src/modules/shared-kernel/",
+          "^src/modules/[^/]+/contracts/",
+          "^src/modules/([^/]+)/\\1\\.module\\.ts$"
+        ]
+      },
+      "comment": "Use context contracts or its root Nest module; private files belong to their context."
+    },
+    {
+      "name": "composition-context-private-access",
+      "severity": "error",
+      "from": {
+        "path": "^src/api/environment\\.ts$"
+      },
+      "to": {
+        "path": "^src/modules/",
+        "pathNot": ["^src/modules/[^/]+/environment\\.ts$"]
+      },
+      "comment": "Compose context settings through root environment.ts exports."
+    },
+    {
+      "name": "production-dev-dependency",
+      "severity": "error",
+      "from": {
+        "path": "^src/",
+        "pathNot": "\\.spec\\.ts$"
+      },
+      "to": {
+        "dependencyTypes": ["npm-dev"],
+        "preCompilationOnly": false
+      },
+      "comment": "Declare runtime packages in dependencies; imports erased by TypeScript remain allowed."
+    },
+    {
+      "name": "production-test-import",
+      "severity": "error",
+      "from": {
+        "path": "^src/",
+        "pathNot": "\\.spec\\.ts$"
+      },
+      "to": {
+        "path": "(^specs/|\\.spec\\.ts$)"
+      },
+      "comment": "Production code must not depend on specs or integration fixtures."
+    },
+    {
+      "name": "unresolved-import",
+      "severity": "error",
+      "from": {},
+      "to": {
+        "couldNotResolve": true
+      },
+      "comment": "Keep imports statically resolvable through the native package import map."
+    },
+    {
+      "name": "undeclared-package",
+      "severity": "error",
+      "from": {},
+      "to": {
+        "dependencyTypes": ["npm-no-pkg", "npm-unknown"]
+      },
+      "comment": "Declare directly imported packages in package.json."
+    }
+  ],
+  "options": {
+    "doNotFollow": {
+      "path": "node_modules"
+    },
+    "tsConfig": {
+      "fileName": "tsconfig.json"
+    },
+    "tsPreCompilationDeps": "specify",
+    "enhancedResolveOptions": {
+      "conditionNames": ["types", "development", "import", "node", "default"],
+      "exportsFields": ["exports"],
+      "mainFields": ["main", "types", "typings"]
+    }
+  }
+}

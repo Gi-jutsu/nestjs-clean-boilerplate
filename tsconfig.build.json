@@ -2,7 +2,9 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "./build",
-    "rootDir": "./src"
+    "rootDir": "./src",
+    "sourceMap": false,
+    "noEmitOnError": true
   },
   "exclude": ["node_modules", "build", "**/*.spec.ts"],
   "include": ["src/**/*.ts"]

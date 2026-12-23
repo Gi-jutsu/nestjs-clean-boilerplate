@@ -1,51 +1,23 @@
-import { ApplicationEnvironmentSchema } from "@api/environment.js";
-import { HttpLoggerInterceptor } from "@api/interceptors/http-logger.interceptor.js";
-import { MapErrorToRfc9457HttpException } from "@api/interceptors/map-error-to-rfc9457-http-exception.interceptor.js";
-import { CorrelationIdMiddleware } from "@api/middlewares/correlation-id.middleware.js";
-import { IdentityAndAccessModule } from "@modules/identity-and-access/identity-and-access.module.js";
-import { SharedKernelModule } from "@modules/shared-kernel/shared-kernel.module.js";
-import { HealthCheckHttpController } from "@modules/shared-kernel/use-cases/health-check/health-check.controller.js";
-import { MiddlewareConsumer, Module, NestModule } from "@nestjs/common";
+import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
-import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
-import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
-
-const ONE_MINUTE_IN_MILLISECONDS = 60_000;
-const MAXIMUM_NUMBER_OF_REQUESTS_PER_MINUTE = 100;
+import { ApplicationEnvironmentSchema } from "./environment.js";
+import { HttpModule } from "./infrastructure/http/http.module.js";
+import { HealthCheckModule } from "./use-cases/health-check/health-check.module.js";
+import { createObserveImports } from "./infrastructure/observability/observe.configuration.js";
+import { IdentityAndAccessModule } from "#modules/identity-and-access/identity-and-access.module.js";
+import { SharedKernelModule } from "#modules/shared-kernel/shared-kernel.module.js";
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      validate: ApplicationEnvironmentSchema.parse,
+      validationSchema: ApplicationEnvironmentSchema,
     }),
-    ThrottlerModule.forRoot([
-      {
-        ttl: ONE_MINUTE_IN_MILLISECONDS,
-        limit: MAXIMUM_NUMBER_OF_REQUESTS_PER_MINUTE,
-      },
-    ]),
+    ...createObserveImports(),
+    HttpModule,
     SharedKernelModule,
     IdentityAndAccessModule,
-  ],
-  controllers: [HealthCheckHttpController],
-  providers: [
-    {
-      provide: APP_GUARD,
-      useClass: ThrottlerGuard,
-    },
-    {
-      provide: APP_INTERCEPTOR,
-      useClass: HttpLoggerInterceptor,
-    },
-    {
-      provide: APP_INTERCEPTOR,
-      useClass: MapErrorToRfc9457HttpException,
-    },
+    HealthCheckModule,
   ],
 })
-export class ApplicationModule implements NestModule {
-  configure(consumer: MiddlewareConsumer) {
-    consumer.apply(CorrelationIdMiddleware).forRoutes("*");
-  }
-}
+export class ApplicationModule {}

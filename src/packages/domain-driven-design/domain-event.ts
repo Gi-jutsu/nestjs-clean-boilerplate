@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 interface CreateDomainEventProps<Payload = Record<string, unknown>> {
   payload: Payload;
+  type?: string;
 }
 
 export abstract class DomainEvent<Payload = Record<string, unknown>> {
@@ -11,7 +12,7 @@ export abstract class DomainEvent<Payload = Record<string, unknown>> {
 
   constructor(properties: CreateDomainEventProps<Payload>) {
     this.id = randomUUID();
-    this.payload = properties.payload;
-    this.type = this.constructor.name;
+    this.payload = structuredClone(properties.payload);
+    this.type = properties.type ?? this.constructor.name;
   }
 }

@@ -1,19 +1,33 @@
-import { createEnvironmentKeys } from "@modules/shared-kernel/environment-keys.js";
-import { z, type ZodRawShape } from "zod";
+import { z } from "zod";
 
-export const IdentityAndAccessEnvironmentVariablesShape = {
-  BETTER_AUTH_URL: z.string().url().default("http://0.0.0.0:8080"),
-  JWT_SECRET: z.string(),
-} satisfies ZodRawShape;
-
-export const IdentityAndAccessEnvironmentKeys = createEnvironmentKeys(
-  IdentityAndAccessEnvironmentVariablesShape,
-);
-
-export const IdentityAndAccessEnvironmentSchema = z.object(
-  IdentityAndAccessEnvironmentVariablesShape,
-);
-
-export type IdentityAndAccessEnvironment = z.infer<
-  typeof IdentityAndAccessEnvironmentSchema
->;
+export const IdentityAndAccessEnvironmentSchema = z.object({
+  BETTER_AUTH_SECRET: z.string().min(32),
+  AUTH_COOKIE_SECURE: z.stringbool().default(true),
+  AUTH_TRUSTED_ORIGINS: z
+    .string()
+    .default("")
+    .transform((origins) =>
+      origins
+        .split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    )
+    .pipe(
+      z.array(
+        z
+          .url()
+          .refine((value) => {
+            const url = new URL(value);
+            return (
+              ["http:", "https:"].includes(url.protocol) &&
+              url.pathname === "/" &&
+              !url.search &&
+              !url.hash &&
+              !url.username &&
+              !url.password
+            );
+          }, "Use an HTTP(S) origin without a path or credentials")
+          .transform((value) => new URL(value).origin),
+      ),
+    ),
+});
